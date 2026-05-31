@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NQ / MNQ Trading Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a23;
+      --border: #252b38;
+      --accent: #3b82f6;
+      --accent-dim: #1d4ed8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --label: #94a3b8;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .header {
+      margin-bottom: 28px;
+    }
+
+    .header h1 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text);
+    }
+
+    .header p {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.03em;
+    }
+
+    /* Instrument Toggle */
+    .toggle-group {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+
+    .toggle-group button {
+      flex: 1;
+      background: none;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 0;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      color: var(--muted);
+    }
+
+    .toggle-group button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .toggle-group button:not(.active):hover {
+      color: var(--text);
+      background: var(--border);
+    }
+
+    /* Fields */
+    .field {
+      margin-bottom: 18px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--label);
+      margin-bottom: 7px;
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap .prefix,
+    .input-wrap .suffix {
+      position: absolute;
+      font-size: 0.8rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .input-wrap .prefix { left: 13px; }
+    .input-wrap .suffix { right: 13px; }
+
+    .field input {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    .field input::-webkit-inner-spin-button,
+    .field input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .field input:focus { border-color: var(--accent); }
+
+    .has-prefix input  { padding-left: 28px; }
+    .has-suffix input  { padding-right: 40px; }
+
+    /* RR row */
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    /* Results */
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+    }
+
+    .result-row .r-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--label);
+    }
+
+    .result-row .r-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .result-row.highlight-sl  { border-color: #ef444455; }
+    .result-row.highlight-tp  { border-color: #22c55e55; }
+
+    .result-row.highlight-sl .r-value { color: var(--red); }
+    .result-row.highlight-tp .r-value { color: var(--green); }
+
+    .result-row .r-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .r-right { text-align: right; }
+
+    /* Point value badge */
+    .pv-badge {
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>NQ / MNQ CALCULATOR</h1>
+      <p>E-mini &amp; Micro Nasdaq-100 Futures</p>
+    </div>
+
+    <!-- Instrument -->
+    <div class="toggle-group">
+      <button id="btn-nq" class="active" onclick="setInstrument('NQ')">NQM</button>
+      <button id="btn-mnq" onclick="setInstrument('MNQ')">MNQM</button>
+    </div>
+
+    <!-- Risk -->
+    <div class="field has-prefix">
+      <label>Risiko (USD)</label>
+      <div class="input-wrap">
+        <span class="prefix">$</span>
+        <input type="number" id="risk" value="100" min="0" step="1" oninput="calc()" />
+      </div>
+    </div>
+
+    <!-- Contracts -->
+    <div class="field">
+      <label>Kontrakte</label>
+      <div class="input-wrap">
+        <input type="number" id="contracts" value="1" min="1" step="1" oninput="calc()" />
+      </div>
+    </div>
+
+    <!-- RR -->
+    <div class="row-2">
+      <div class="field">
+        <label>CRV (x : 1)</label>
+        <div class="input-wrap has-suffix">
+          <input type="number" id="rrx" value="2" min="0.1" step="0.1" oninput="calc()" />
+          <span class="suffix">: 1</span>
+        </div>
+      </div>
+      <div class="field has-suffix">
+        <label>Entry Preis</label>
+        <div class="input-wrap">
+          <input type="number" id="entry" value="" placeholder="optional" min="0" step="0.25" oninput="calc()" />
+        </div>
+      </div>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- Results -->
+    <div class="results">
+      <div class="result-row highlight-sl">
+        <span class="r-label">Stop Loss</span>
+        <div class="r-right">
+          <div class="r-value" id="res-sl">— pts</div>
+          <div class="r-sub" id="res-sl-usd">— USD Risiko</div>
+        </div>
+      </div>
+
+      <div class="result-row highlight-tp">
+        <span class="r-label">Take Profit</span>
+        <div class="r-right">
+          <div class="r-value" id="res-tp">— pts</div>
+          <div class="r-sub" id="res-tp-usd">— USD Gewinn</div>
+        </div>
+      </div>
+
+      <div class="result-row">
+        <span class="r-label">SL Preis</span>
+        <div class="r-right">
+          <div class="r-value" id="res-sl-price" style="font-size:0.9rem">—</div>
+        </div>
+      </div>
+
+      <div class="result-row">
+        <span class="r-label">TP Preis</span>
+        <div class="r-right">
+          <div class="r-value" id="res-tp-price" style="font-size:0.9rem">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pv-badge" id="pv-badge">NQ · 1 Punkt = $20 · Tick = 0.25 Punkte = $5</div>
+  </div>
+
+  <script>
+    const INSTRUMENTS = {
+      NQ:  { pointValue: 20,  tickSize: 0.25, tickValue: 5,   label: 'NQ · 1 Punkt = $20 · Tick = 0.25 Punkte = $5'  },
+      MNQ: { pointValue: 2,   tickSize: 0.25, tickValue: 0.5, label: 'MNQ · 1 Punkt = $2 · Tick = 0.25 Punkte = $0.50' },
+    };
+
+    let instrument = 'NQ';
+
+    function setInstrument(i) {
+      instrument = i;
+      document.getElementById('btn-nq').classList.toggle('active', i === 'NQ');
+      document.getElementById('btn-mnq').classList.toggle('active', i === 'MNQ');
+      calc();
+    }
+
+    function fmt(n, dec = 2) {
+      return n.toLocaleString('de-DE', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function calc() {
+      const spec      = INSTRUMENTS[instrument];
+      const risk      = parseFloat(document.getElementById('risk').value)     || 0;
+      const contracts = parseFloat(document.getElementById('contracts').value) || 1;
+      const rrx       = parseFloat(document.getElementById('rrx').value)       || 1;
+      const entry     = parseFloat(document.getElementById('entry').value);
+
+      const slPts   = risk / (contracts * spec.pointValue);
+      const tpPts   = slPts * rrx;
+      const tpUSD   = tpPts * contracts * spec.pointValue;
+
+      document.getElementById('res-sl').textContent     = fmt(slPts, 2) + ' Punkte';
+      document.getElementById('res-sl-usd').textContent = '$ ' + fmt(risk, 2) + ' Risiko';
+      document.getElementById('res-tp').textContent     = fmt(tpPts, 2) + ' Punkte';
+      document.getElementById('res-tp-usd').textContent = '$ ' + fmt(tpUSD, 2) + ' Gewinn';
+      document.getElementById('pv-badge').textContent   = spec.label;
+
+      if (!isNaN(entry) && entry > 0) {
+        const slPrice = entry - slPts;
+        const tpPrice = entry + tpPts;
+        document.getElementById('res-sl-price').textContent = fmt(slPrice, 2);
+        document.getElementById('res-tp-price').textContent = fmt(tpPrice, 2);
+      } else {
+        document.getElementById('res-sl-price').textContent = '—';
+        document.getElementById('res-tp-price').textContent = '—';
+      }
+    }
+
+    calc();
+  </script>
+</body>
+</html>
